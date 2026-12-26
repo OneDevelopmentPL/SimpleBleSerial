@@ -1,42 +1,36 @@
 #include <SimpleBleSerial.h>
 
-SimpleBleSerial bleSerial;
+SimpleBleSerial ble;
+
+// Przykładowe własne UUID. Każdy identyfikator musi być poprawnym UUID.
+constexpr char SERVICE_UUID[] = "12345678-1234-1234-1234-123456789000";
+constexpr char RX_UUID[]      = "12345678-1234-1234-1234-123456789001";
+constexpr char TX_UUID[]      = "12345678-1234-1234-1234-123456789002";
 
 void setup() {
-  Serial.begin(115200);
-  
-  // Opcjonalnie: możemy zmienić domyślne UUID na własne przed startem.
-  // Używaj tego, jeśli masz własną aplikację na telefon i chcesz uniknąć konfliktu.
-  bleSerial.setUUID(
-    "12345678-1234-5678-1234-56789abcdef0", // Service
-    "12345678-1234-5678-1234-56789abcdef1", // RX
-    "12345678-1234-5678-1234-56789abcdef2"  // TX
-  );
+    Serial.begin(115200);
 
-  bleSerial.begin("MojeUrzadzenie_V1");
-  
-  // Wypisz nowe UUID w monitorze portu szeregowego
-  bleSerial.printUUID();
+    // Ustaw UUID przed begin(), ponieważ usługi i charakterystyki
+    // są tworzone podczas inicjalizacji BLE.
+    ble.setUUID(SERVICE_UUID, RX_UUID, TX_UUID);
 
-  Serial.println("Wyślij 'ZMIEN' przez BLE, aby dynamicznie zmienić nazwę urządzenia na 'Zmienione_BLE'");
+    // Ustaw nazwę urządzenia przed uruchomieniem BLE.
+    ble.setName("MyCustomESP32");
+
+    // begin() uruchamia serwer BLE i rozpoczyna reklamowanie.
+    ble.begin("MyCustomESP32");
+
+    Serial.println("BLE started with custom name and UUIDs.");
 }
 
 void loop() {
-  if (bleSerial.available()) {
-    String msg = bleSerial.readText();
-    msg.trim(); // Usunięcie białych znaków (np. \n z terminala)
-    
-    if (msg == "ZMIEN") {
-      Serial.println("Otrzymano komendę zmiany nazwy!");
-      
-      // Dynamicznie zmienia nazwę i restartuje sygnał rozgłoszeniowy (Advertising),
-      // by telefony w pobliżu od razu to zauważyły. 
-      // (Spowoduje to tymczasowe rozłączenie aktualnego użytkownika w większości telefonów).
-      bleSerial.setName("Zmienione_BLE");
-      
-      Serial.println("Nazwa została zmieniona. Sprawdź wyszukiwanie Bluetooth na swoim telefonie.");
-    }
-  }
+    if (ble.available() > 0) {
+        const String received = ble.readText();
 
-  delay(20);
+        if (received.length() > 0) {
+            Serial.print("Received: ");
+            Serial.println(received);
+            ble.sendText("Received your message.");
+        }
+    }
 }
