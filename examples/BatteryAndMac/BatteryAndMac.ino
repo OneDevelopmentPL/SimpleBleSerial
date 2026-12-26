@@ -1,51 +1,36 @@
 #include <SimpleBleSerial.h>
 
-SimpleBleSerial bleSerial;
-unsigned long lastUpdate = 0;
-uint8_t batterySim = 100;
+SimpleBleSerial ble;
 
 void setup() {
-  Serial.begin(115200);
-  
-  bleSerial.begin("Bateria_BLE");
+    Serial.begin(115200);
+    ble.begin("SimpleBleSerial_Info");
 
-  Serial.println("Pobieram MAC adres układu...");
-  String mac = bleSerial.getDeviceMacAddress();
-  Serial.println("Mój adres to: " + mac);
+    // Wyświetl adres MAC urządzenia ESP32.
+    const String macAddress = ble.getDeviceMacAddress();
+    Serial.print("ESP32 MAC: ");
+    Serial.println(macAddress);
 
-  Serial.println("Czekam na użytkownika, aby załadować interfejs...");
-  
-  // Wstrzymuje działanie setup(), aż ktoś podłączy telefon. 
-  // Jeżeli w ciągu 10 sekund (10000ms) nikt się nie podłączy, program ruszy dalej.
-  bool isConnected = bleSerial.waitForConnection(10000);
-  
-  if (isConnected) {
-    Serial.println("Sukces! Ktoś się połączył. Ustawiam baterię startową.");
-    bleSerial.setDeviceBatteryLevel(batterySim);
-    bleSerial.sendText("Witaj! Twój MAC to: " + mac + "\n");
-  } else {
-    Serial.println("Minął czas oczekiwania. Działam dalej bez podłączonego klienta.");
-  }
+    // Ustaw przykładowy poziom baterii (0-100%).
+    // Zmień tę wartość na odczyt z własnego układu pomiarowego.
+    ble.setDeviceBatteryLevel(85);
+
+    ble.sendText("Device information ready.");
 }
 
 void loop() {
-  // Symulacja rozładowywania baterii co 5 sekund
-  if (millis() - lastUpdate > 5000) {
-    lastUpdate = millis();
-    
-    if (batterySim > 0) {
-      batterySim--;
-    } else {
-      batterySim = 100; // ładuj od nowa
-    }
+    // Przykładowa aktualizacja poziomu baterii.
+    // W prawdziwym projekcie podstaw tu wynik pomiaru baterii.
+    static uint32_t lastUpdate = 0;
 
-    if (bleSerial.isConnected()) {
-      Serial.print("Aktualizacja baterii przez BLE na: ");
-      Serial.print(batterySim);
-      Serial.println("%");
-      
-      // Aktualizuje standardową usługę baterii w BLE
-      bleSerial.setDeviceBatteryLevel(batterySim);
+    if (millis() - lastUpdate >= 30000) {
+        lastUpdate = millis();
+
+        constexpr uint8_t batteryLevel = 85; // Zmień na aktualny pomiar.
+        ble.setDeviceBatteryLevel(batteryLevel);
+
+        if (ble.isConnected()) {
+            ble.sendText("Battery level updated.");
+        }
     }
-  }
 }
