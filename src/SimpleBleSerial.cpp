@@ -161,7 +161,7 @@ String SimpleBleSerial::readSpecifiedText(const String& keyword) {
 // ----------------------------------------------------
 
 String SimpleBleSerial::getDeviceMacAddress() {
-    String mac = BLEDevice::getAddress().toString();
+    std::string mac = BLEDevice::getAddress().toString().c_str();
     return mac;
 }
 
@@ -263,7 +263,7 @@ void SimpleBleSerial::onDisconnect(BLEServer* pServer) {
 }
 
 void SimpleBleSerial::onWrite(BLECharacteristic *pCharacteristic) {
-    String rxValue = pCharacteristic->getValue();
+    std::string rxValue = pCharacteristic->getValue().c_str();
     if (rxValue.length() > 0) {
         rxBuffer += rxValue;
     }
