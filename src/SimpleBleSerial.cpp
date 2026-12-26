@@ -333,7 +333,6 @@ void SimpleBleSerial::appendToBuffer(
     const char* data,
     size_t size
 ) {
-
     if (data == nullptr || size == 0 || rxMutex == nullptr) {
         return;
     }
@@ -342,25 +341,21 @@ void SimpleBleSerial::appendToBuffer(
         return;
     }
 
-    // Jeśli dane są większe niż cały bufor,
-    // zachowujemy tylko ich końcową część.
     if (size >= RX_BUFFER_SIZE) {
+        rxBuffer = "";
 
-        rxBuffer = String(
-            data + size - RX_BUFFER_SIZE
+        const size_t offset = size - RX_BUFFER_SIZE;
+
+        rxBuffer.concat(
+            data + offset,
+            RX_BUFFER_SIZE
         );
-
     } else {
+        const size_t currentSize = rxBuffer.length();
+        const size_t totalSize = currentSize + size;
 
-        size_t currentSize = rxBuffer.length();
-
-        size_t totalSize = currentSize + size;
-
-        // Usuwamy najstarsze dane, jeśli zabraknie miejsca.
         if (totalSize > RX_BUFFER_SIZE) {
-
-            size_t overflow =
-                totalSize - RX_BUFFER_SIZE;
+            const size_t overflow = totalSize - RX_BUFFER_SIZE;
 
             rxBuffer.remove(0, overflow);
         }
@@ -423,17 +418,12 @@ String SimpleBleSerial::readSpecifiedText(
 // ----------------------------------------------------
 
 String SimpleBleSerial::getDeviceMacAddress() {
-
     if (!initialized) {
         return "";
     }
 
-    std::string mac =
-        BLEDevice::getAddress().toString();
-
-    return String(mac.c_str());
+    return BLEDevice::getAddress().toString();
 }
-
 void SimpleBleSerial::clearBuffer() {
 
     if (rxMutex == nullptr) {
@@ -616,14 +606,11 @@ void SimpleBleSerial::onDisconnect(
 void SimpleBleSerial::onWrite(
     BLECharacteristic* pCharacteristic
 ) {
+    String rxValue = pCharacteristic->getValue();
 
-    std::string rxValue =
-        pCharacteristic->getValue();
-
-    if (!rxValue.empty()) {
-
+    if (rxValue.length() > 0) {
         appendToBuffer(
-            rxValue.data(),
+            rxValue.c_str(),
             rxValue.length()
         );
     }
