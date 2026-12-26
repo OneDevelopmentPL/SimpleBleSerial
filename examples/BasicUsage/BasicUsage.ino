@@ -1,60 +1,36 @@
 #include <SimpleBleSerial.h>
 
-SimpleBleSerial bleSerial;
+SimpleBleSerial ble;
 
 void setup() {
-  Serial.begin(115200);
-  
-  // Inicjalizacja biblioteki
-  bleSerial.begin("MójESP32_BLE");
+    Serial.begin(115200);
 
-  // Rejestracja zdarzeń
-  bleSerial.onConnect([]() {
-    Serial.println("Połączono z telefonem!");
-  });
+    // Uruchom BLE z domyślną nazwą i UUID Nordic UART Service.
+    ble.begin("SimpleBleSerial");
 
-  bleSerial.onDisconnect([]() {
-    Serial.println("Rozłączono.");
-  });
-
-  Serial.println("Oczekuję na połączenie...");
-  // Użycie 1. dodatkowej funkcji: waitForConnection
-  // Blokuje działanie programu do momentu połączenia z terminalem BLE (lub do timeoutu, tu bez timeoutu)
-  bleSerial.waitForConnection(); 
-  
-  // Użycie 2. dodatkowej funkcji: getDeviceMacAddress
-  Serial.print("Adres MAC tego urządzenia to: ");
-  Serial.println(bleSerial.getDeviceMacAddress());
-
-  // Użycie 3. dodatkowej funkcji: setDeviceBatteryLevel
-  // Pozwala telefonowi zobaczyć ikonę baterii (np. 85%)
-  bleSerial.setDeviceBatteryLevel(85);
-
-  // Wysłanie wiadomości powitalnej - autorska metoda
-  bleSerial.sendText("Witaj z ESP32!\n");
+    Serial.println("BLE ready. Connect and send text.");
 }
 
 void loop() {
-  // Sprawdzamy czy przyszły jakieś dane
-  if (bleSerial.available()) {
-    // Autorska metoda odczytu całego tekstu na raz
-    String msg = bleSerial.readText();
-    Serial.print("Otrzymano po BLE: ");
-    Serial.println(msg);
+    // Odczyt danych z BLE przez interfejs Stream.
+    while (ble.available() > 0) {
+        const int incoming = ble.read();
 
-    // Użycie 4. dodatkowej funkcji: clearBuffer 
-    // W ramach testu - jeśli wyślesz "CLEAR", czyścimy resztki, jeśli jakieś byłyby zablokowane
-    if (msg.indexOf("CLEAR") != -1) {
-      bleSerial.clearBuffer();
-      bleSerial.sendText("Bufor wyczyszczony!\n");
+        if (incoming >= 0) {
+            Serial.write(static_cast<uint8_t>(incoming));
+
+            // Odeslij odebrany znak do urządzenia BLE.
+            ble.write(static_cast<uint8_t>(incoming));
+        }
     }
-  }
 
-  // Przekazywanie z portu USB na Bluetooth
-  if (Serial.available()) {
-    String s = Serial.readStringUntil('\n');
-    bleSerial.sendText(s + "\n");
-  }
+    // Przykładowa wiadomość wysyłana co kilka sekund.
+    static uint32_t lastSend = 0;
+    if (millis() - lastSend >= 5000) {
+        lastSend = millis();
 
-  delay(20);
+        if (ble.isConnected()) {
+            ble.sendText("Hello from ESP32!");
+        }
+    }
 }
